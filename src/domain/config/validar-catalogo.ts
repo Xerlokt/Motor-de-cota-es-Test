@@ -5,7 +5,7 @@ export interface ProblemaDeConfig { campo: string; mensagem: string }
 const ID = /^[a-z0-9][a-z0-9_-]*$/;
 const UF = /^[A-Z]{2}$/;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
-const UFS_DO_BRASIL = new Set([
+export const UFS_DO_BRASIL = new Set([
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO",
 ]);
 /** Limites contra entradas absurdas (e contra o que o Postgres não aguenta). */

@@ -58,3 +58,42 @@ describe("lerJson", () => {
     expect(lerJson(form({ dados: JSON.stringify({ x: "a".repeat(3_000_000) }) }), "dados")).toBeUndefined();
   });
 });
+
+import { lerAjustes, lerNovaNegociacao } from "@/presentation/formularios";
+
+describe("lerAjustes (cotador)", () => {
+  const sp = (s: string) => new URLSearchParams(s);
+  it("lê base, plano, cupom, adicionais por plano e adesão combinada em reais", () => {
+    const a = lerAjustes(sp("base=b1&plano=principal&cupom=10&ad__principal=vidros&ad__principal=carro_reserva&ad__essencial=x&adesao__principal=150,00&adesao__essencial="));
+    expect(a).toEqual({
+      base: "b1", plano: "principal", cupom_pct: 10,
+      adicionais: { principal: ["vidros", "carro_reserva"], essencial: ["x"] }, adesoes: { principal: 15_000 },
+    });
+  });
+  it("campos vazios saem do objeto; adesão ilegível vira NaN para o motor recusar", () => {
+    expect(lerAjustes(sp("base=b1&plano=&cupom="))).toEqual({ base: "b1" });
+    expect(Number.isNaN(lerAjustes(sp("base=b1&adesao__principal=abc")).adesoes!.principal)).toBe(true);
+  });
+  it("cupom que não é número vira NaN (o motor devolve entrada inválida)", () => {
+    expect(Number.isNaN(lerAjustes(sp("base=b1&cupom=abc")).cupom_pct)).toBe(true);
+  });
+  it("funciona com FormData também", () => {
+    const fd = new FormData(); fd.append("base", "b1"); fd.append("ad__p", "x");
+    expect(lerAjustes(fd)).toEqual({ base: "b1", adicionais: { p: ["x"] } });
+  });
+});
+
+describe("lerNovaNegociacao", () => {
+  it("monta cliente e veículo; FIPE em reais vira centavos", () => {
+    const n = lerNovaNegociacao(form({ nome: " Maria ", celular: "(11) 99999-0000", email: "", placa: "abc1d23", tipo: "carro", marca: "Hyundai", modelo: "Creta", ano_modelo: "2018", valor_fipe: "77.829,00", uf: "sp" }));
+    expect(n).toEqual({
+      cliente: { nome: "Maria", celular: "(11) 99999-0000" },
+      veiculo: { placa: "abc1d23", tipo: "carro", marca: "Hyundai", modelo: "Creta", ano_modelo: 2018, valor_fipe_centavos: 7_782_900, uf: "sp" },
+    });
+  });
+  it("número ilegível vira NaN: a validação do domínio recusa com mensagem do campo", () => {
+    const n = lerNovaNegociacao(form({ nome: "M", celular: "1", tipo: "carro", marca: "a", modelo: "b", ano_modelo: "x", valor_fipe: "abc", uf: "SP" }));
+    expect(Number.isNaN(n.veiculo.ano_modelo)).toBe(true);
+    expect(Number.isNaN(n.veiculo.valor_fipe_centavos)).toBe(true);
+  });
+});

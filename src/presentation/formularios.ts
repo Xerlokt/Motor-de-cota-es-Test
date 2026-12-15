@@ -1,3 +1,5 @@
+import type { Ajustes } from "@/application/use-cases/cotar-negociacao";
+import type { NovaNegociacao } from "@/domain/negociacao";
 import type { Adicional, Base, Regional, Servico } from "@/domain/types";
 import { reaisParaCentavos, slugify } from "./formatacao";
 
@@ -37,4 +39,44 @@ export function lerJson(fd: FormData, campo: string): unknown {
   const bruto = fd.get(campo);
   if (typeof bruto !== "string" || bruto.length > TAMANHO_MAXIMO_JSON) return undefined;
   try { return JSON.parse(bruto); } catch { return undefined; }
+}
+
+type Fonte = { get(nome: string): FormDataEntryValue | string | null; getAll(nome: string): (FormDataEntryValue | string)[]; keys(): Iterable<string> };
+const t = (f: Fonte, k: string) => String(f.get(k) ?? "").trim();
+
+/** Ajustes do cotador, vindos da URL (recalcular) ou do formulário (gerar). Valor ilegível vira NaN: o motor recusa. */
+export function lerAjustes(f: Fonte): Ajustes {
+  const adicionais: Record<string, string[]> = {};
+  const adesoes: Record<string, number> = {};
+  for (const k of new Set(f.keys())) {
+    if (k.startsWith("ad__")) {
+      const marcados = f.getAll(k).map(String).filter(Boolean);
+      if (marcados.length) adicionais[k.slice(4)] = marcados;
+    } else if (k.startsWith("adesao__")) {
+      const v = t(f, k);
+      if (v !== "") adesoes[k.slice(8)] = reaisParaCentavos(v) ?? Number.NaN;
+    }
+  }
+  const cupom = t(f, "cupom");
+  const plano = t(f, "plano");
+  return {
+    base: t(f, "base"),
+    ...(plano ? { plano } : {}),
+    ...(cupom ? { cupom_pct: Number(cupom) } : {}),
+    ...(Object.keys(adicionais).length ? { adicionais } : {}),
+    ...(Object.keys(adesoes).length ? { adesoes } : {}),
+  };
+}
+
+export function lerNovaNegociacao(fd: FormData): NovaNegociacao {
+  const email = t(fd, "email");
+  const placa = t(fd, "placa");
+  return {
+    cliente: { nome: t(fd, "nome"), celular: t(fd, "celular"), ...(email ? { email } : {}) },
+    veiculo: {
+      ...(placa ? { placa } : {}), tipo: t(fd, "tipo") as NovaNegociacao["veiculo"]["tipo"], marca: t(fd, "marca"), modelo: t(fd, "modelo"),
+      ano_modelo: t(fd, "ano_modelo") === "" ? Number.NaN : Number(t(fd, "ano_modelo")),
+      valor_fipe_centavos: reaisParaCentavos(t(fd, "valor_fipe")) ?? Number.NaN, uf: t(fd, "uf"),
+    },
+  };
 }

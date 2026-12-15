@@ -10,7 +10,7 @@ describe("migrar", () => {
   it("aplica as migrations em ordem e registra cada uma", async () => {
     const sql = pgliteClient(await comAuthFalso(new PGlite()));
     const aplicadas = await migrar(sql, pasta);
-    expect(aplicadas).toEqual(["0001_catalogo.sql", "0002_cotacoes.sql", "0003_perfis.sql", "0004_integridade_e_privilegios.sql"]);
+    expect(aplicadas).toEqual(["0001_catalogo.sql", "0002_cotacoes.sql", "0003_perfis.sql", "0004_integridade_e_privilegios.sql", "0005_negociacoes.sql"]);
     const reg = await sql.query<{ nome: string }>("select nome from schema_migrations order by nome");
     expect(reg.map((r) => r.nome)).toEqual(aplicadas);
   });

@@ -23,7 +23,7 @@ Ao concluir cada fase:
 | 1 | Motor de cálculo | Concluída e revisada (100 testes, P01–P10 ao centavo) |
 | 2 | Persistência (Supabase) | Concluída, revisada e no ar (migrations aplicadas e catálogo carregado no Supabase) |
 | 3 | Auth e Configuração (admin) | Concluída e revisada (260 testes + teste de fumaça no navegador: `scripts/smoke-ui.ts`; migrations 0003/0004 aplicadas; admin e vendedor de teste criados com `npm run user:criar`) |
-| 4 | Negociação e Cotador (UI) | Pendente |
+| 4 | Negociação e Cotador (UI) | Código pronto e revisado. Falta: aplicar migration 0005 no Supabase e teste no navegador |
 | 5 | Proposta pública e Funil | Pendente |
 | 6 | Entrega | Pendente |
 
@@ -191,3 +191,9 @@ Checklist final (seção 9 do playbook):
 
 Corrigido: criar com nome repetido sobrescrevia (agora `criar: true` recusa), erro ao salvar plano/tabela novos dava 404 e perdia a edição (agora `useActionState` mantém o formulário), payload malformado virava erro genérico, tipo de veículo fixo em "carro".
 Pendências menores: validar números no cliente com `aria-invalid`, avisos por código em vez de texto na URL, `aria-label` nos botões "Remover", CSP quando houver a proposta pública, `next` do proxy sem query/caixa.
+
+## Revisão da Fase 4 (negociação e cotador)
+
+Corrigido: o formulário do cotador recarregava a cada tecla (agora só select/radio/checkbox, e campo de texto ao sair); gerar cotação não desfaz uma etapa já adiantada (`moverSe` condicional) nem esconde a cotação gravada se mover a etapa falhar; cupom ilegível agora chega ao motor e é recusado; códigos da FIPE validados (sem `..`), cache limitado e chamadas iguais deduplicadas; zero km (32000) vale como ano corrente; id que não é uuid é "não encontrada" e falha de banco não vira "não encontrada"; `podeVer` movido para `application/acesso.ts`.
+Decisões: o valor FIPE pode ser digitado à mão (fallback exigido pelo playbook); a base é escolhida no cotador (o perfil do vendedor não guarda base).
+Pendências menores: CHECKs de tamanho em marca/modelo/motivo na migration 0005, `fonte` do valor (fipe/manual), `VALIDATE CONSTRAINT` da FK depois, try/catch na prévia da página.

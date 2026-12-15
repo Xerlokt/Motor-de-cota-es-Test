@@ -15,3 +15,6 @@ export function exigirAdmin(ator: Ator | null | undefined): Ator {
   if (logado.papel !== "admin") throw new AcessoNegadoError("Só o administrador acessa a Configuração");
   return logado;
 }
+
+/** Vendedor mexe só nas negociações dele; administrador, em todas. */
+export const podeVer = (ator: Ator, n: { vendedor_id: string }): boolean => ator.papel === "admin" || n.vendedor_id === ator.id;

@@ -42,4 +42,7 @@ export class SqlCotacaoRepository implements CotacaoRepository {
   async listar() {
     return (await this.sql.query<Linha>(`${SELECT} order by numero`)).map(paraRetrato);
   }
+  async listarPorNegociacao(id: string) {
+    return (await this.sql.query<Linha>(`${SELECT} where negociacao_id = $1 order by numero desc`, [id])).map(paraRetrato);
+  }
 }

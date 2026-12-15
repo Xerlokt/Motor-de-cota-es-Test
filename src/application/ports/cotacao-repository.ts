@@ -6,4 +6,6 @@ export interface CotacaoRepository {
   buscarPorToken(token: string): Promise<CotacaoRetrato | null>;
   buscarPorNumero(numero: number): Promise<CotacaoRetrato | null>;
   listar(): Promise<CotacaoRetrato[]>;
+  /** Mais nova primeiro. */
+  listarPorNegociacao(negociacaoId: string): Promise<CotacaoRetrato[]>;
 }
