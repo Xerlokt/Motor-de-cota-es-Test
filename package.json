@@ -15,12 +15,19 @@
     "@electric-sql/pglite": "^0.6.3",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "supabase": "^3.6.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "pg": "^8.23.1"
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.1",
+    "next": "^16.5.2",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
   }
 }
