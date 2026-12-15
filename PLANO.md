@@ -23,7 +23,7 @@ Ao concluir cada fase:
 | 1 | Motor de cálculo | Concluída e revisada (100 testes, P01–P10 ao centavo) |
 | 2 | Persistência (Supabase) | Concluída, revisada e no ar (migrations aplicadas e catálogo carregado no Supabase) |
 | 3 | Auth e Configuração (admin) | Concluída e revisada (260 testes + teste de fumaça no navegador: `scripts/smoke-ui.ts`; migrations 0003/0004 aplicadas; admin e vendedor de teste criados com `npm run user:criar`) |
-| 4 | Negociação e Cotador (UI) | Código pronto e revisado. Falta: aplicar migration 0005 no Supabase e teste no navegador |
+| 4 | Negociação e Cotador (UI) | Concluída e revisada (308 testes; migration 0005 aplicada; fluxo completo no navegador com FIPE real: `scripts/smoke-fase4.ts`) |
 | 5 | Proposta pública e Funil | Pendente |
 | 6 | Entrega | Pendente |
 
