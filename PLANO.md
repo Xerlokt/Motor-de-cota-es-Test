@@ -197,3 +197,48 @@ Pendências menores: validar números no cliente com `aria-invalid`, avisos por 
 Corrigido: o formulário do cotador recarregava a cada tecla (agora só select/radio/checkbox, e campo de texto ao sair); gerar cotação não desfaz uma etapa já adiantada (`moverSe` condicional) nem esconde a cotação gravada se mover a etapa falhar; cupom ilegível agora chega ao motor e é recusado; códigos da FIPE validados (sem `..`), cache limitado e chamadas iguais deduplicadas; zero km (32000) vale como ano corrente; id que não é uuid é "não encontrada" e falha de banco não vira "não encontrada"; `podeVer` movido para `application/acesso.ts`.
 Decisões: o valor FIPE pode ser digitado à mão (fallback exigido pelo playbook); a base é escolhida no cotador (o perfil do vendedor não guarda base).
 Pendências menores: CHECKs de tamanho em marca/modelo/motivo na migration 0005, `fonte` do valor (fipe/manual), `VALIDATE CONSTRAINT` da FK depois, try/catch na prévia da página.
+
+---
+
+## RETOMADA: o que já existe e o que falta (atualizado em 15/12/2026)
+
+**Estado:** Fases 0 a 4 concluídas, revisadas e no GitHub (último commit `e769438`). 308 testes, typecheck e `next build` verdes. Prazo de entrega: **quinta 17/12/2026 às 19h** (sobram o dia 16 e a manhã/tarde do dia 17 para as Fases 5 e 6).
+
+**Como retomar**
+1. `cd` para a pasta do projeto; `npm test` e `npm run typecheck` devem estar verdes.
+2. Rodar o app: `npx next dev -p 3000` (precisa do `.env.local`, ignorado pelo Git: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, `SUPABASE_SECRET_KEY`). Nunca colocar valores no chat ou no código.
+3. Para fechar o servidor de teste, parar só o processo da porta 3000 (não matar todos os `node.exe`).
+4. Testes no navegador: `scripts/smoke-ui.ts` (Fase 3) e `scripts/smoke-fase4.ts` (Fase 4), com Playwright; senhas por variáveis de ambiente (`ADMIN_PW`, `VEND_PW`, `V1_PW`, `V2_PW`). Chrome extension não estava conectada; Playwright funciona.
+5. Banco real: `npx supabase db push --dry-run --remote` e depois `--yes --remote` **só com OK do usuário**. Migrations aplicadas até a `0005`. `npm run db:verify` confere P01–P10 no Supabase.
+6. Regra de processo: ao fim de cada fase, `npm test` + `npm run typecheck`, revisão por outro agente (Agent), corrigir (teste vermelho antes), atualizar este arquivo, commitar com `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` e dar push.
+
+**Usuários de teste (Supabase Auth, criados com `npm run user:criar -- email "Nome" admin|vendedor [whatsapp]`)**
+- `admin@teste.com` (admin), `vendedor@teste.com` (vendedor, WhatsApp 5511999990000), `vendedor2@teste.com` (vendedor). As senhas foram mostradas no chat; para a entrega, **recriar/trocar por senhas escolhidas** (`USER_PASSWORD=... npm run user:criar`) e listá-las no README/manual. O usuário ainda precisa **redefinir a senha do banco** (apareceu no chat) e atualizar `.env.local` e a variável na Vercel.
+
+**Onde está cada coisa (para a Fase 5 reaproveitar)**
+- Domínio: `src/domain/` (motor `calcular-cotacao.ts`, `cotacao-retrato.ts` com `CotacaoRetrato` {numero, token, criada_em, usuario_nome, negociacao_id, veiculo, entrada, resultado}, `negociacao.ts` com `ETAPAS`, `podeMover`, `data.ts` com `hojeEmSaoPaulo`).
+- Casos de uso: `src/application/use-cases/` (`negociacoes.ts`, `cotar-negociacao.ts` [previa/gerar/cotacoesDaNegociacao], `gerar-cotacao.ts`, `configurar-catalogo.ts`, `gerenciar-usuarios.ts`). Portas em `application/ports/`. `CotacaoRepository` já tem `buscarPorToken`, `buscarPorNumero`, `listar`, `listarPorNegociacao`.
+- Composição: `src/infrastructure/container.ts` (`container().negociacoes`, `.cotar`, `.cotacoes`, `.perfis`, `.fipe`, `.catalogoParaCotar`...). Páginas em `src/app/(app)/` (layout com topo e `NavLink`), login em `src/app/login`, proxy em `src/proxy.ts` (política em `application/politica-de-rotas.ts`: `/login` e `/p/*` são públicas), estilos em `src/app/globals.css`, marca em `src/presentation/marca.ts` (RotaSegura · Proteção Veicular, azul #0b3d91, âmbar #f2a900).
+- Helpers de tela: `presentation/formatacao.ts` (reais↔centavos, bps, datas), `presentation/server/{sessao,acoes}.ts` (`exigirAtorNaPagina`, `executar`, `comAviso`), `ui/aviso.tsx`.
+
+**FASE 5: o que fazer (nesta ordem, TDD)**
+1. **Proposta pública `/p/[token]`** (sem login; fora do grupo `(app)`): ler `buscarPorToken` (validar formato uuid; token errado = 404 genérico). Mostrar: marca da seguradora, número, data, validade (R25: data+7 dias; se vencida, avisar "proposta vencida"), cliente/veículo (só o necessário: nome do cliente e veículo; **não** expor celular/e-mail do cliente, nem id de usuário), planos lado a lado do retrato (nome, serviços como texto, adicionais marcados, mensalidade original/final, cupom, adesão original/final, plano escolhido destacado), participação, rastreador (só informa), e para "fora da tabela" a mensagem com o motivo. Botão **WhatsApp do vendedor** (`https://wa.me/<whatsapp>?text=...`; o número vem de `perfis.whatsapp` do `usuario_id` do retrato; sem número, esconder o botão e mostrar o nome do vendedor). Responsivo (testar largura 375px), cara de documento, `robots: noindex`. Considerar CSP (`next.config.ts`) e `Cache-Control: no-store` na proposta. Dica: o retrato é imutável, então a página lê só dele (+ whatsapp do perfil via porta, ex.: `PerfilRepository.buscar`).
+2. **Link da proposta no cotador e nas listas:** em `negociacoes/[id]` (tabela de cotações geradas) botão "Abrir proposta" e "Copiar link"/"Enviar por WhatsApp" para o cliente (`wa.me/<celular do cliente>?text=<link>`); o link absoluto precisa do domínio (variável `NEXT_PUBLIC_APP_URL` ou montar a partir dos headers).
+3. **Funil em colunas** em `/negociacoes` (Novo lead → Cotação → Em negociação → Venda → Perdida): cartões por etapa, mover por botão/select (usar a ação `moverEtapa` já existente, `volta=funil`); "Perdida" pede motivo opcional. Manter a lista como visão alternativa se der tempo. Vendedor vê só as dele, admin todas.
+4. **Cotações (histórico)** `/cotacoes`: lista (número, data, cliente via negociação, veículo, plano escolhido, valor, validade, link da proposta); vendedor só as das suas negociações (cotacao.usuario_id ou negociação do vendedor), admin todas. Adicionar `NavLink` "Cotações" no layout.
+5. **Início com resumo do dia:** negociações abertas (não venda/perdida), propostas/cotações geradas hoje, vendas (hoje/mês); manter a tabela de tabelas vigentes. Dados reais, sem números fixos.
+6. **Testes:** unitários dos casos de uso novos (ex.: `ObterProposta`, resumo do Início, filtro por vendedor), integração SQL se houver query nova, e smoke Playwright `scripts/smoke-fase5.ts` (proposta abre em contexto sem cookies; 375px sem rolagem horizontal; funil move e persiste; vendedor não vê cotação alheia).
+7. Ao fim: `npm test`, `typecheck`, `next build`, revisão por agente, corrigir, atualizar PLANO, commit, push.
+
+**FASE 6: o que fazer**
+- **Deploy na Vercel:** importar o repo; variáveis: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `DATABASE_URL` (**Transaction pooler, porta 6543**, host do pooler do Supabase; o `pgClient` decide SSL pelo hostname), `DATABASE_POOL_MAX=1` ou 2 em serverless, `NEXT_PUBLIC_APP_URL`. O usuário cria/conecta a conta Vercel (criar conta/credenciais é dele). No Supabase Auth, ajustar Site URL/redirects para o domínio publicado (`supabase config push` só com OK).
+- **README:** o que é, stack, arquitetura (camadas), como rodar (`npm i`, `.env.local`, `npm run db:migrate`, `npm run db:seed`, `npm run dev`), como testar (`npm test`), usuários de teste, decisões e o que ficou de fora.
+- **Manual de cotação** (curto, com imagens): gerar prints com Playwright (`tmp-shots/` está ignorado; salvar em `docs/manual/` e referenciar no `docs/MANUAL.md` ou PDF): login → Nova negociação (FIPE ou manual) → cotador (base, planos, cupom, adicionais, adesão) → gerar cotação → proposta/WhatsApp → funil.
+- **Observações da entrega:** decisões (valor FIPE à mão permitido; base escolhida no cotador; vendedor só vê as próprias negociações; retrato imutável; sem tela de edição da lista de veículos), pendências menores listadas abaixo.
+- **Checklist final (seção 9):** aba anônima, login de teste, repo público (o usuário torna público no GitHub), commits com coautor Claude, nenhum segredo no código (`git grep` por chaves e `DATABASE_URL`), Configuração protegida, tabelas carregadas, P01–P10 ao centavo no app publicado (`npm run db:verify` aponta para o Supabase), cliente→proposta→funil sem travar, todo botão com ação, proposta no celular, README e manual no link enviado. Entregar pela página do teste: link do app, repo, manual, acessos, observações.
+
+**Pendências menores acumuladas (fazer se sobrar tempo)**
+- Validar números no cliente (`aria-invalid`) nos editores de plano/tabela; avisos por código em vez de texto na URL; `aria-label` nos botões "Remover"; CSP; `next` do proxy sem query.
+- Migration 0005: CHECKs de tamanho (marca, modelo, motivo, e-mail), `fonte` do valor FIPE (fipe/manual), `VALIDATE CONSTRAINT cotacoes_negociacao_fk`; try/catch na prévia da página do cotador.
+- Papel de aplicação sem UPDATE/DELETE em produção; lacunas possíveis em `numero`; gravar nome de regional/categoria no retrato; lost-update ao editar a mesma entidade por 2 admins.
+- Higiene: `tmp-shots/` e `tsconfig.tsbuildinfo` fora do Git (já no `.gitignore`); aviso de LF/CRLF do Git é inofensivo.
