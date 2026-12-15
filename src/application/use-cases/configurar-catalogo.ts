@@ -22,17 +22,26 @@ export class ConfigurarCatalogo {
     return this.leitura.carregar();
   }
 
-  async salvar<A extends Agregado>(ator: Ator | null, agregado: A, entidade: EntidadesDoCatalogo[A]): Promise<void> {
+  async salvar<A extends Agregado>(ator: Ator | null, agregado: A, entidade: EntidadesDoCatalogo[A], opcoes: { criar?: boolean } = {}): Promise<void> {
     exigirAdmin(ator);
     this.conferirAgregado(agregado);
     await this.escrita.editar((atual) => {
+      const id = (entidade as { id?: unknown }).id;
+      if (opcoes.criar && typeof id === "string" && existe(atual, agregado, id)) {
+        throw invalido(`${agregado}.${id}`, "Já existe um item com esse nome. Use outro nome ou edite o existente.");
+      }
       let proximo: Catalogo;
       try {
         proximo = salvarEntidade(atual, agregado, entidade);
       } catch {
         throw invalido(`${agregado}`, "Dados inválidos: estrutura incompleta ou fora do formato");
       }
-      this.conferir(proximo);
+      try {
+        this.conferir(proximo);
+      } catch (e) {
+        if (e instanceof ConfigInvalidaError) throw e;
+        throw invalido(`${agregado}`, "Dados inválidos: estrutura incompleta ou fora do formato");
+      }
       return { tipo: "salvar", agregado, entidade };
     });
     this.aoMudar();

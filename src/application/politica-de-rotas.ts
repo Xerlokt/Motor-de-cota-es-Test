@@ -5,7 +5,12 @@ export type DecisaoDeAcesso =
   | { tipo: "redirecionar"; para: string }
   | { tipo: "negar"; status: 401 | 403 };
 
-export interface EstadoDeSessao { sessao: boolean; ator?: Ator | null }
+export interface EstadoDeSessao {
+  sessao: boolean;
+  ator?: Ator | null;
+  /** false no proxy, que só vê a sessão; o papel e o perfil ativo são conferidos depois, perto dos dados. */
+  perfilVerificado?: boolean;
+}
 
 const AREA_ADMIN = ["/configuracao", "/api/configuracao"];
 
@@ -42,7 +47,8 @@ export function caminhoSeguro(next: string | null | undefined): string {
 export function decidirAcesso(caminho: string, estado: EstadoDeSessao): DecisaoDeAcesso {
   const rota = normalizar(caminho);
   const ehApi = dentroDe(rota, "/api");
-  const logadoAtivo = estado.sessao && !!estado.ator && estado.ator.ativo;
+  const verificado = estado.perfilVerificado !== false;
+  const logadoAtivo = estado.sessao && verificado && !!estado.ator && estado.ator.ativo;
 
   if (dentroDe(rota, "/p")) return { tipo: "permitir" }; // proposta pública (token na URL)
   if (rota === "/login") return logadoAtivo ? { tipo: "redirecionar", para: "/" } : { tipo: "permitir" };
@@ -51,6 +57,7 @@ export function decidirAcesso(caminho: string, estado: EstadoDeSessao): DecisaoD
     if (ehApi) return { tipo: "negar", status: 401 };
     return { tipo: "redirecionar", para: rota === "/" ? "/login" : `/login?next=${encodeURIComponent(rota)}` };
   }
+  if (!verificado) return { tipo: "permitir" };
   if (!logadoAtivo) {
     return ehApi ? { tipo: "negar", status: 403 } : { tipo: "redirecionar", para: "/login?erro=sem-acesso" };
   }

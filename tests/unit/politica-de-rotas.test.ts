@@ -61,3 +61,17 @@ describe("caminhoSeguro (evita redirecionar para outro site)", () => {
     }
   });
 });
+
+describe("decidirAcesso no proxy (perfil ainda não verificado)", () => {
+  const proxy = (caminho: string, sessao: boolean) => decidirAcesso(caminho, { sessao, perfilVerificado: false });
+  it("sem sessão faz o mesmo que sempre: login ou 401", () => {
+    expect(proxy("/configuracao", false)).toEqual({ tipo: "redirecionar", para: "/login?next=%2Fconfiguracao" });
+    expect(proxy("/api/x", false)).toEqual({ tipo: "negar", status: 401 });
+    expect(proxy("/login", false)).toEqual({ tipo: "permitir" });
+  });
+  it("com sessão deixa passar: papel e perfil ativo são conferidos depois, perto dos dados", () => {
+    expect(proxy("/configuracao", true)).toEqual({ tipo: "permitir" });
+    expect(proxy("/negociacoes", true)).toEqual({ tipo: "permitir" });
+    expect(proxy("/login", true)).toEqual({ tipo: "permitir" }); // quem sabe se é ativo é o layout
+  });
+});

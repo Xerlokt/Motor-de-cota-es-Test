@@ -104,3 +104,23 @@ describe("a Configuração muda a cotação (nada fixo no código)", () => {
     expect(calcularCotacao(await uc.listar(admin), P01)).toMatchObject({ status: "ok", regional: "sul", tabela: "sul-2026-09-30" });
   });
 });
+
+describe("criar x editar", () => {
+  it("criar com id que já existe é recusado e não sobrescreve", async () => {
+    const antes = estado();
+    const existente = store.snapshot().regionais[0]!;
+    const erro = await uc.salvar(admin, "regionais", { id: existente.id, nome: "Outra", ufs: [] }, { criar: true }).catch((e) => e);
+    expect(erro).toBeInstanceOf(ConfigInvalidaError);
+    expect((erro as ConfigInvalidaError).problemas[0]!.mensagem).toMatch(/já existe/i);
+    expect(estado()).toBe(antes);
+  });
+  it("criar com id novo funciona; editar sem a opção continua sobrescrevendo", async () => {
+    await uc.salvar(admin, "regionais", { id: "nova_x", nome: "Nova X", ufs: [] }, { criar: true });
+    await uc.salvar(admin, "regionais", { id: "nova_x", nome: "Nova X2", ufs: [] });
+    expect(store.snapshot().regionais.find((r) => r.id === "nova_x")!.nome).toBe("Nova X2");
+  });
+  it("tabela com formato quebrado vira erro de validação, não erro genérico", async () => {
+    const t = { id: "t", regional: "sul", nome: "T", vigente_de: "2026-01-01", vigente_ate: null, adesao_padrao_centavos: 0, lista_de_veiculos: "x", teto_centavos: {}, faixas: [{ categoria: "a" }] };
+    await expect(uc.salvar(admin, "tabelas", t as never)).rejects.toThrow(ConfigInvalidaError);
+  });
+});

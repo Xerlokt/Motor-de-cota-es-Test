@@ -22,7 +22,7 @@ Ao concluir cada fase:
 | 0 | Setup | Concluída |
 | 1 | Motor de cálculo | Concluída e revisada (100 testes, P01–P10 ao centavo) |
 | 2 | Persistência (Supabase) | Concluída, revisada e no ar (migrations aplicadas e catálogo carregado no Supabase) |
-| 3 | Auth e Configuração (admin) | Pendente |
+| 3 | Auth e Configuração (admin) | Código pronto e revisado (260 testes, `next build` verde). Falta: aplicar migrations 0003/0004 no Supabase, `SUPABASE_SECRET_KEY` no `.env.local` e teste manual no navegador |
 | 4 | Negociação e Cotador (UI) | Pendente |
 | 5 | Proposta pública e Funil | Pendente |
 | 6 | Entrega | Pendente |
@@ -186,3 +186,8 @@ Checklist final (seção 9 do playbook):
 - `npm test` (unitários, conformância e, depois, integração).
 - `npm run typecheck`.
 - Nenhum arquivo de `src/domain/` importa Next, Supabase ou `fetch`.
+
+## Revisão da Fase 3c (UI/Auth)
+
+Corrigido: criar com nome repetido sobrescrevia (agora `criar: true` recusa), erro ao salvar plano/tabela novos dava 404 e perdia a edição (agora `useActionState` mantém o formulário), payload malformado virava erro genérico, tipo de veículo fixo em "carro".
+Pendências menores: validar números no cliente com `aria-invalid`, avisos por código em vez de texto na URL, `aria-label` nos botões "Remover", CSP quando houver a proposta pública, `next` do proxy sem query/caixa.
