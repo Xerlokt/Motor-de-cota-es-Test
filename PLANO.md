@@ -21,7 +21,7 @@ Ao concluir cada fase:
 |---|---|---|
 | 0 | Setup | Concluída |
 | 1 | Motor de cálculo | Concluída e revisada (100 testes, P01–P10 ao centavo) |
-| 2 | Persistência (Supabase) | Pendente |
+| 2 | Persistência (Supabase) | Concluída e revisada (banco real do Supabase ainda não conectado) |
 | 3 | Auth e Configuração (admin) | Pendente |
 | 4 | Negociação e Cotador (UI) | Pendente |
 | 5 | Proposta pública e Funil | Pendente |
@@ -114,6 +114,28 @@ Decisões registradas (o playbook não fixa):
 - Portas em `application/ports` e repositórios Supabase em `infrastructure/`.
 - Caso de uso `GerarCotacao` (R26): grava o retrato imutável (número sequencial, data e hora, quem cotou, regional, tabela, faixa, categoria, veículo, FIPE, adesão original e final, participação e, por plano, serviços como texto, adicionais, mensalidades e escolhido). Fora da tabela também grava, com o motivo.
 - **Testes:** integração em banco de teste; a cotação antiga não muda quando a tabela muda; os 10 casos passam lendo do banco.
+
+### Resultado da Fase 2
+
+- Caso de uso `GerarCotacao` (R26), portas em `application/ports`, repositórios em memória e SQL.
+- Migrations `supabase/migrations/0001_catalogo.sql` e `0002_cotacoes.sql`; RLS ligado em todas as tabelas (sem política: só o servidor acessa até a Fase 3).
+- Retrato imutável por trigger (UPDATE, DELETE e TRUNCATE recusados).
+- `npm run db:migrate` e `npm run db:seed` (o seed recusa catálogo já preenchido sem `--force`).
+- Testes de SQL rodam em Postgres real via PGlite; o round-trip seed→banco é igual ao `dados.json` e os 10 casos batem lendo do banco.
+- `CachedCatalogRepository` (TTL de 60 s + `invalidar()`) evita recarregar ~0,5 MB a cada cotação.
+
+Revisão por agente independente, corrigido com testes novos:
+- Entrada que o banco recusaria (ano 2018.5, FIPE gigante, caractere nulo, usuário sem uuid) virava erro 500 e perdia a gravação; agora é `entrada_invalida` antes de gravar.
+- `schema_migrations` ficava sem RLS (aberta para a chave anon do Supabase).
+- SSL era desligado por texto "localhost" em qualquer parte da URL; agora decide pelo host.
+- Pool: handler de erro, descarte de conexão quebrada e `rollback` seguro.
+
+Pendências conhecidas para as próximas fases:
+- `data_cotacao` vem da entrada: a API da Fase 3/4 deve fixá-la em America/Sao_Paulo.
+- `carregar()` lê com várias conexões, sem snapshot: durante uma edição da Configuração pode ler catálogo misto. Resolver com transação `repeatable read` ou versão do catálogo ao implementar a Configuração.
+- Papel do app: em produção, usar um papel sem UPDATE/DELETE em `cotacoes` (o trigger não protege contra o dono do schema).
+- `numero` pode ter lacunas se um INSERT falhar (identity). Aceito: com a validação, falhas não deveriam ocorrer.
+- Gravar nome da regional e da categoria no retrato (hoje só os ids).
 
 ## Fase 3: Auth e Configuração (admin)
 

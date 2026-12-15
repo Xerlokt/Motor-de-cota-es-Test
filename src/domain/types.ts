@@ -5,7 +5,7 @@ export type TipoVeiculo = "carro" | "moto" | "caminhao";
 export interface Regional { id: string; nome: string; ufs: string[] }
 export interface Base { id: string; nome: string; publico?: string; regionais: string[] }
 export interface Categoria { id: string; nome: string; tipo_veiculo: TipoVeiculo; desempate: number }
-export interface Servico { id: string; nome: string; tipo?: string }
+export interface Servico { id: string; nome: string; tipo?: string; descricao?: string }
 export interface Adicional { id: string; nome: string; preco_centavos: Centavos; conflita_com: string[] }
 
 export interface ServicoDoPlano { servico: string; detalhe?: string }
