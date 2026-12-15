@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx scripts/db.ts migrate",
     "db:seed": "tsx scripts/db.ts seed",
+    "user:criar": "tsx scripts/criar-usuario.ts",
     "db:verify": "tsx scripts/verificar-banco.ts"
   },
   "devDependencies": {
@@ -17,6 +18,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "playwright": "^1.66.0",
     "supabase": "^3.6.0",
     "tsx": "^4.23.16",
     "typescript": "^7.0.2",
