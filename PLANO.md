@@ -1,0 +1,141 @@
+# Plano: Motor de Cotações (proteção veicular)
+
+Teste prático Full Stack Júnior, entrega até **quinta-feira, 17/12 às 19h**.
+Fontes: `playbook.md` (regras R1–R26), `manual-do-teste-motor-de-cotacoes.pdf` e `dados.json`.
+
+**Método:** TypeScript, SOLID, Clean Architecture e TDD (teste vermelho → verde → refactor → commit).
+**Stack:** Next.js + TypeScript + Supabase.
+**Commits:** sempre com `Co-Authored-By: Claude` (exigência do teste).
+
+## Status
+
+| Fase | Descrição | Status |
+|---|---|---|
+| 0 | Setup | Concluída |
+| 1 | Motor de cálculo | Concluída (87 testes, P01–P10 ao centavo) |
+| 2 | Persistência (Supabase) | Pendente |
+| 3 | Auth e Configuração (admin) | Pendente |
+| 4 | Negociação e Cotador (UI) | Pendente |
+| 5 | Proposta pública e Funil | Pendente |
+| 6 | Entrega | Pendente |
+
+## Arquitetura (Clean Architecture)
+
+Dependências sempre apontam para dentro: `presentation → application → domain`. `infrastructure` implementa as portas definidas em `application`.
+
+```
+src/
+  domain/            # TS puro, sem framework nem I/O
+    money.ts            # centavos (inteiro) + arredondamento meio centavo pra cima (R17)
+    errors.ts           # códigos de erro (uf_sem_regional, uf_obrigatoria, ...)
+    types.ts            # modelo do catálogo (espelha o dados.json)
+    calcular-cotacao.ts # orquestrador das regras
+    services/           # uma regra por módulo (SRP)
+      regional-resolver     (R1-R3)
+      tabela-vigente        (R4)
+      normalizer            (R7)
+      categoria-classifier  (R5, R6, R8, R9)
+      faixa-finder          (R10, R11)
+      planos                (R12, R13, R18)
+      precificacao          (R14-R16)
+      adicionais            (R19-R21)
+      desconto              (R22-R24)
+      validade              (R25)
+  application/
+    ports/              # CatalogRepository, CotacaoRepository, NegociacaoRepository, Clock, FipeGateway
+    use-cases/          # CalcularCotacao, GerarCotacao (R26), CriarNegociacao, MoverEtapa, ObterProposta
+  infrastructure/
+    supabase/           # repositórios (chave de serviço só no servidor)
+    fipe/               # FipeGateway (API parallelum) + entrada manual
+    seed/               # importador do dados.json
+  presentation/ (app/)  # Next.js: rotas, server actions, componentes
+tests/
+  unit/  integration/  conformance/  e2e/
+```
+
+SOLID na prática:
+- **S:** cada regra é um módulo com uma responsabilidade.
+- **O:** novas regras entram por composição.
+- **D:** os serviços dependem de interfaces; `Clock` e repositórios são injetados.
+- **I:** interfaces pequenas.
+- Categorias e planos vêm dos dados, nunca fixos no código.
+
+## Fase 0: Setup (concluída)
+
+- Projeto TypeScript estrito, Vitest, `.gitignore` com `.env` fora do Git, `git init`.
+- Next.js e ESLint entram na Fase 2, quando houver telas.
+
+## Fase 1: Motor de cálculo (concluída)
+
+Domínio puro, sem banco. Cada item tem testes em `tests/unit/`.
+
+1. Arredondamento (R17): 7% de R$ 25.801,50 → R$ 1.806,11; 10% de R$ 264,67 → R$ 238,20.
+2. Regional (R1–R3): UF em qualquer caixa, `uf_sem_regional`, `uf_obrigatoria`, `regional_fora_da_base`, `base_inexistente`.
+3. Tabela vigente (R4): pontas inclusivas, `vigente_ate` nulo, a mais recente vence, `sem_tabela_vigente`.
+4. Normalização (R7): `"VW - VolksWagen"` → `VWVOLKSWAGEN`.
+5. Categoria (R5, R6, R8, R9): versão vence família, família mais longa, desempate, `nao_coberto`, `ano_nao_coberto`, caminhão direto.
+6. Faixa e teto (R10, R11): pontas inclusivas, `sem_faixa`, `acima_do_teto`.
+7. Planos (R12, R13, R18): ordem, `sem_plano_na_faixa`, `plano_indisponivel`, serviços como texto.
+8. Adesão, participação e rastreador (R14–R16).
+9. Adicionais, cupom, adesão combinada e validade (R19–R25): `adicionais_conflitantes`, `entrada_invalida`, +7 dias.
+10. Conformidade: P01–P10 do `dados.json` ao centavo, incluindo `qtd_servicos` (`tests/conformance/`).
+11. Casos extras criados a partir das regras (`tests/conformance/regras-extras.test.ts`).
+
+**Pronto quando:** `npm test` e `npm run typecheck` passam.
+
+## Fase 2: Persistência (Supabase)
+
+- Instalar Next.js e configurar o cliente Supabase (variáveis em `.env`, nunca no Git).
+- Migrations: regionais, bases, categorias, serviços, adicionais, planos, tabelas, faixas, listas de veículos, usuários, negociações, cotações (retrato).
+- Seed a partir do `dados.json`: tudo no banco, nada fixo no código.
+- Portas em `application/ports` e repositórios Supabase em `infrastructure/`.
+- Caso de uso `GerarCotacao` (R26): grava o retrato imutável (número sequencial, data e hora, quem cotou, regional, tabela, faixa, categoria, veículo, FIPE, adesão original e final, participação e, por plano, serviços como texto, adicionais, mensalidades e escolhido). Fora da tabela também grava, com o motivo.
+- **Testes:** integração em banco de teste; a cotação antiga não muda quando a tabela muda; os 10 casos passam lendo do banco.
+
+## Fase 3: Auth e Configuração (admin)
+
+- Supabase Auth com perfis admin e vendedor, middleware e RLS.
+- Sem login, ninguém vê nem muda a Configuração.
+- CRUD de regionais (e seus estados), bases (e as regionais que atendem), serviços, adicionais e preços, planos (composição por regional e adicionais oferecidos), tabelas de preço (vigência e faixas) e usuários.
+- **Testes:** acesso negado sem login e sem perfil; CRUD pelos casos de uso.
+
+## Fase 4: Negociação e Cotador (UI)
+
+- Nova negociação: cliente (nome, celular, e-mail) e veículo (placa, tipo, marca, modelo, ano, FIPE, estado).
+- FIPE pela API `fipe.parallelum.com.br/api/v2`, com digitação manual como alternativa.
+- Tela de cotação com os planos lado a lado (mensalidade, adesão, participação e serviços).
+- Ajustes: plano, adicionais, cupom (5/10/15%) e adesão combinada.
+- Gerar a cotação; veículo fora da tabela mostra o motivo ao vendedor.
+- **Testes:** casos de uso com fakes e testes de componente.
+
+## Fase 5: Proposta pública e Funil
+
+- Link público sem login (`/p/[token]`), com a marca da seguradora (nome e identidade a criar), responsivo, com validade e botão de WhatsApp do vendedor.
+- Funil: Novo lead → Cotação → Em negociação → Venda ou Perdida, com movimentação entre etapas.
+- Início com o resumo do dia; Cotações com o histórico e a proposta de cada uma.
+- **Testes:** a proposta abre sem sessão; mover etapa persiste; e2e (Playwright) do cliente até a proposta.
+
+## Fase 6: Entrega
+
+- Deploy (Vercel), README com como rodar, manual de cotação com imagens e usuários de teste.
+- Observações: o que ficou de fora e as decisões tomadas.
+
+Checklist final (seção 9 do playbook):
+- [ ] O app abre numa aba anônima.
+- [ ] O login de teste entra.
+- [ ] Repositório público, commits com Claude como coautor.
+- [ ] Nenhuma chave secreta no código; a chave de serviço do Supabase nunca vai pro navegador.
+- [ ] Sem login, ninguém vê nem muda a Configuração.
+- [ ] Tabelas carregadas: dá pra cotar assim que abrir.
+- [ ] Os 10 casos de conferência batem ao centavo.
+- [ ] Do cliente até a proposta, sem travar, e a negociação aparece no funil.
+- [ ] Todo botão faz alguma coisa.
+- [ ] A proposta abre sem login e funciona no celular.
+- [ ] README explica como rodar.
+- [ ] Manual de como cotar no link enviado.
+
+## Verificação em qualquer fase
+
+- `npm test` (unitários, conformância e, depois, integração).
+- `npm run typecheck`.
+- Nenhum arquivo de `src/domain/` importa Next, Supabase ou `fetch`.
