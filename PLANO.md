@@ -7,12 +7,20 @@ Fontes: `playbook.md` (regras R1–R26), `manual-do-teste-motor-de-cotacoes.pdf`
 **Stack:** Next.js + TypeScript + Supabase.
 **Commits:** sempre com `Co-Authored-By: Claude` (exigência do teste).
 
+## Regra de processo (vale para toda fase)
+
+Ao concluir cada fase:
+1. Rodar `npm test` e `npm run typecheck`.
+2. Pedir a outro agente que revise o que foi feito: o que está ruim e o que pode melhorar.
+3. Se algum teste falhar, descobrir a causa antes de seguir.
+4. Corrigir o que for relevante, registrar o resultado e só então commitar e avançar.
+
 ## Status
 
 | Fase | Descrição | Status |
 |---|---|---|
 | 0 | Setup | Concluída |
-| 1 | Motor de cálculo | Concluída (87 testes, P01–P10 ao centavo) |
+| 1 | Motor de cálculo | Concluída e revisada (100 testes, P01–P10 ao centavo) |
 | 2 | Persistência (Supabase) | Pendente |
 | 3 | Auth e Configuração (admin) | Pendente |
 | 4 | Negociação e Cotador (UI) | Pendente |
@@ -82,6 +90,21 @@ Domínio puro, sem banco. Cada item tem testes em `tests/unit/`.
 11. Casos extras criados a partir das regras (`tests/conformance/regras-extras.test.ts`).
 
 **Pronto quando:** `npm test` e `npm run typecheck` passam.
+
+### Revisão da Fase 1 (agente independente)
+
+Corrigido, cada item com teste novo em `tests/conformance/robustez-entrada.test.ts`:
+- `ano_modelo: null` virava `ano_nao_coberto`; agora conta como ausente (R9).
+- `cupom_pct: null` dava `entrada_invalida`; todo opcional `null` agora conta como ausente.
+- `vigente_ate` vazio (`null`, `undefined` ou `""`) vale como sem fim (R4).
+- Data inexistente (`2026-02-30`, `2026-13-45`) agora é `entrada_invalida`.
+- Fora da tabela devolve `mensagem` pronta para o vendedor (R8 pede "Sem plano disponível para esse veículo").
+- Dois testes fracos reforçados (cupom em todos os planos sem fórmula duplicada; teto exato exige `ok`).
+
+Decisões registradas (o playbook não fixa):
+- **Ordem dos erros:** validação da entrada (inclui cupom) → R1/R2/R3 (base, UF, regional) → R4. Base inexistente sai antes de UF inválida.
+- **R21:** adicionais conflitantes derrubam a cotação mesmo em plano que não é o escolhido, porque a regra vale "no mesmo plano" e cada plano guarda os seus marcados.
+- **Marca duplicada na mesma categoria:** em empate vence a primeira entrada. O `dados.json` não tem marcas duplicadas.
 
 ## Fase 2: Persistência (Supabase)
 

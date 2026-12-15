@@ -1,5 +1,5 @@
 import { CotacaoError, isCotacaoError, type CotacaoErrorCode } from "./errors";
-import type { Centavos } from "./money";
+import { formatBRL, type Centavos } from "./money";
 import type { Catalogo, TipoVeiculo } from "./types";
 import { resolveAdicionais } from "./services/adicionais";
 import { classifyVeiculo } from "./services/categoria-classifier";
@@ -53,15 +53,29 @@ export type CotacaoResultado =
     }
   | {
       status: "fora_da_tabela"; regional: string; tabela: string; categoria: string | null;
-      motivo: MotivoFora; teto_centavos: Centavos | null; cobre_desde: number | null; valida_ate: string;
+      motivo: MotivoFora; mensagem: string; teto_centavos: Centavos | null; cobre_desde: number | null; valida_ate: string;
     }
   | { status: "erro"; code: CotacaoErrorCode; message: string };
 
 const TIPOS: TipoVeiculo[] = ["carro", "moto", "caminhao"];
 
+/** JSON pode trazer null onde o campo é opcional: null conta como ausente. */
+function normalizarEntrada(e: CotacaoEntrada): CotacaoEntrada {
+  const n = <T>(v: T | null | undefined): T | undefined => (v === null ? undefined : v);
+  return {
+    ...e, uf: n(e.uf), ano_modelo: n(e.ano_modelo), plano: n(e.plano),
+    adicionais: n(e.adicionais), adesoes: n(e.adesoes), cupom_pct: n(e.cupom_pct),
+  };
+}
+
+function dataReal(data: string): boolean {
+  const d = new Date(`${data}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === data;
+}
+
 function validarEntrada(e: CotacaoEntrada): void {
   const invalida = (msg: string): never => { throw new CotacaoError("entrada_invalida", msg); };
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.data ?? "")) invalida("Data inválida");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(e.data ?? "") || !dataReal(e.data)) invalida("Data inválida");
   if (!TIPOS.includes(e.tipo)) invalida("Tipo de veículo inválido");
   if (!Number.isInteger(e.valor_fipe_centavos) || e.valor_fipe_centavos <= 0) invalida("Valor FIPE inválido");
   if (!e.marca?.trim() || !e.modelo?.trim()) invalida("Informe marca e modelo");
@@ -74,7 +88,7 @@ function validarEntrada(e: CotacaoEntrada): void {
 /** Orquestra as regras R1–R25. Nunca lança: devolve erro, fora da tabela ou ok. */
 export function calcularCotacao(catalogo: Catalogo, entrada: CotacaoEntrada): CotacaoResultado {
   try {
-    return calcular(catalogo, entrada);
+    return calcular(catalogo, normalizarEntrada(entrada));
   } catch (e) {
     if (isCotacaoError(e)) return { status: "erro", code: e.code, message: e.message };
     throw e;
@@ -87,12 +101,18 @@ function calcular(catalogo: Catalogo, entrada: CotacaoEntrada): CotacaoResultado
   const regional = resolveRegional(catalogo.regionais, catalogo.bases, entrada.base, entrada.uf);
   const tabela = selectTabelaVigente(catalogo.tabelas, regional, entrada.data);
   const valida_ate = validaAte(entrada.data);
+  const MENSAGENS: Record<MotivoFora, (x: { teto?: Centavos | null; desde?: number | null }) => string> = {
+    nao_coberto: () => "Sem plano disponível para esse veículo",
+    ano_nao_coberto: (x) => `Ano do veículo não coberto: a cobertura vale a partir de ${x.desde}`,
+    acima_do_teto: (x) => `Valor FIPE acima do teto de ${formatBRL(x.teto ?? 0)} para essa categoria`,
+    sem_faixa: () => "Essa categoria não tem tabela de preços nessa regional",
+  };
   const fora = (
     motivo: MotivoFora,
     extra: { categoria?: string | null; teto?: Centavos | null; desde?: number | null } = {},
   ): CotacaoResultado => ({
     status: "fora_da_tabela", regional, tabela: tabela.id, categoria: extra.categoria ?? null,
-    motivo, teto_centavos: extra.teto ?? null, cobre_desde: extra.desde ?? null, valida_ate,
+    motivo, mensagem: MENSAGENS[motivo]({ teto: extra.teto, desde: extra.desde }), teto_centavos: extra.teto ?? null, cobre_desde: extra.desde ?? null, valida_ate,
   });
 
   const classificacao = classifyVeiculo({

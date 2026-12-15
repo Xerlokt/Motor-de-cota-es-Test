@@ -66,7 +66,7 @@ export function classifyVeiculo(input: ClassifyInput): ClassificacaoResult {
   if (!vencedor) return { status: "fora", motivo: "nao_coberto" };
 
   // R9: ano mínimo da marca na categoria; sem ano informado, não confere.
-  if (vencedor.anoMinimo !== null && anoModelo !== undefined && anoModelo < vencedor.anoMinimo) {
+  if (vencedor.anoMinimo !== null && typeof anoModelo === "number" && Number.isFinite(anoModelo) && anoModelo > 0 && anoModelo < vencedor.anoMinimo) {
     return {
       status: "fora", motivo: "ano_nao_coberto",
       categoriaId: vencedor.categoria.id, cobreDesde: vencedor.anoMinimo,

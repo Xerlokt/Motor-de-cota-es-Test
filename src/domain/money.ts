@@ -14,3 +14,10 @@ export function percentOf(valor: Centavos, bps: number): Centavos {
 export function applyDiscount(valor: Centavos, pct: number): Centavos {
   return divRoundHalfUp(valor * (100 - pct), 100);
 }
+
+/** Formata centavos como "R$ 1.234,56" (só para mensagens ao vendedor). */
+export function formatBRL(centavos: Centavos): string {
+  const reais = Math.floor(centavos / 100);
+  const resto = String(centavos % 100).padStart(2, "0");
+  return `R$ ${String(reais).replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${resto}`;
+}

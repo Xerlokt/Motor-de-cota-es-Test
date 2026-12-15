@@ -50,7 +50,7 @@ describe("adicionais, cupom e adesão (R19–R24)", () => {
   });
   it("R22: cupom vale para todos os planos", () => {
     const r = com({ cupom_pct: 5 });
-    for (const p of ok(r).planos) expect(p.mensalidade_final_centavos).toBe(Math.floor((p.mensalidade_original_centavos * 95 * 2 + 100) / 200));
+    expect(ok(r).planos.map((p) => p.mensalidade_final_centavos)).toEqual([26_130, 31_260]); // 27505×0,95=26129,75 · 32905×0,95=31259,75
   });
   it("R20: adicionais de um plano não afetam o outro", () => {
     const r = com({ plano: "essencial", adicionais: { essencial: ["vidros_75"] } });
@@ -81,7 +81,7 @@ describe("fora da tabela (R8–R11)", () => {
   });
   it("R11: no teto exato ainda cota; um centavo acima não", () => {
     const naBorda = com({ marca: "Hyundai", valor_fipe_centavos: 15_000_000 });
-    expect(naBorda.status).not.toBe("fora_da_tabela");
+    expect(naBorda.status).toBe("ok");
     const acima = calcularCotacao(catalogo, { ...P01, valor_fipe_centavos: 15_000_001 });
     expect(acima).toMatchObject({ status: "fora_da_tabela", motivo: "acima_do_teto", teto_centavos: 15_000_000 });
   });
