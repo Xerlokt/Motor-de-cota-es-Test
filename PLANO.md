@@ -21,7 +21,7 @@ Ao concluir cada fase:
 |---|---|---|
 | 0 | Setup | Concluída |
 | 1 | Motor de cálculo | Concluída e revisada (100 testes, P01–P10 ao centavo) |
-| 2 | Persistência (Supabase) | Concluída e revisada (banco real do Supabase ainda não conectado) |
+| 2 | Persistência (Supabase) | Concluída, revisada e no ar (migrations aplicadas e catálogo carregado no Supabase) |
 | 3 | Auth e Configuração (admin) | Pendente |
 | 4 | Negociação e Cotador (UI) | Pendente |
 | 5 | Proposta pública e Funil | Pendente |
@@ -129,6 +129,8 @@ Revisão por agente independente, corrigido com testes novos:
 - `schema_migrations` ficava sem RLS (aberta para a chave anon do Supabase).
 - SSL era desligado por texto "localhost" em qualquer parte da URL; agora decide pelo host.
 - Pool: handler de erro, descarte de conexão quebrada e `rollback` seguro.
+
+Supabase conectado (projeto `feihkuubsqdjujtwdehn`): `supabase db push` aplicou as migrations, `npm run db:seed` carregou o catálogo e `npm run db:verify` (só leitura) confirma que os 10 casos batem lendo do banco real. Segredos ficam só no `.env.local` (fora do Git); `.env.example` lista os nomes.
 
 Pendências conhecidas para as próximas fases:
 - `data_cotacao` vem da entrada: a API da Fase 3/4 deve fixá-la em America/Sao_Paulo.
