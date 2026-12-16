@@ -25,7 +25,7 @@ Ao concluir cada fase:
 | 3 | Auth e Configuração (admin) | Concluída e revisada (260 testes + teste de fumaça no navegador: `scripts/smoke-ui.ts`; migrations 0003/0004 aplicadas; admin e vendedor de teste criados com `npm run user:criar`) |
 | 4 | Negociação e Cotador (UI) | Concluída e revisada (308 testes; migration 0005 aplicada; fluxo completo no navegador com FIPE real: `scripts/smoke-fase4.ts`) |
 | 5 | Proposta pública e Funil | Concluída e revisada (332 testes; smoke no navegador `scripts/smoke-fase5.ts`, 23 verificações) |
-| 6 | Entrega | Pendente |
+| 6 | Entrega | Em andamento: app no ar em https://motor-de-cota-es-test.vercel.app (smoke 23/23 e P01–P10 ok); README e manual prontos. Falta: senhas de entrega, preencher acessos no README, limpar negociações de teste, repo público |
 
 ## Arquitetura (Clean Architecture)
 

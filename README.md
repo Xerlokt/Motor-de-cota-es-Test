@@ -2,7 +2,7 @@
 
 Sistema para o vendedor cotar planos de proteção veicular, gerar uma proposta com link público para o cliente e acompanhar as negociações num funil. Teste prático Full Stack Júnior.
 
-- **App publicado:** _link da Vercel (preencher na entrega)_
+- **App publicado:** https://motor-de-cota-es-test.vercel.app
 - **Manual de como cotar:** [docs/MANUAL.md](docs/MANUAL.md)
 
 ## O que faz

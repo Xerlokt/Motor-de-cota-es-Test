@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 import { chromium, type Page } from "playwright";
 // Contas dedicadas ao smoke (smoke-*@teste.com); senhas em .smoke-credenciais.local (fora do Git).
 try { process.loadEnvFile(resolve(import.meta.dirname, "..", ".smoke-credenciais.local")); } catch { /* usa o ambiente */ }
-const base = "http://localhost:3000";
+const base = process.env.APP_URL ?? "http://localhost:3000";
 const falhas: string[] = [];
 const ok = (c: boolean, m: string) => { console.log(c ? "OK  " : "FALHA", m); if (!c) falhas.push(m); };
 async function entrar(p: Page, email: string, senha: string) {
