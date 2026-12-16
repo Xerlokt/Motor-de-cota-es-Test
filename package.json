@@ -14,6 +14,7 @@
     "db:seed": "tsx scripts/db.ts seed",
     "user:criar": "tsx scripts/criar-usuario.ts",
     "user:senha": "tsx scripts/redefinir-senha.ts",
+    "user:remover-smoke": "tsx scripts/remover-contas-smoke.ts",
     "db:verify": "tsx scripts/verificar-banco.ts",
     "db:limpar-testes": "tsx scripts/limpar-dados-de-teste.ts"
   },

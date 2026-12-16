@@ -75,8 +75,11 @@ Os testes de navegador (`scripts/smoke-fase5.ts`, `scripts/smoke-fase4.ts`, `scr
 
 | Perfil | E-mail | Senha |
 |---|---|---|
-| Administrador | _preencher na entrega_ | _preencher na entrega_ |
-| Vendedor | _preencher na entrega_ | _preencher na entrega_ |
+| Administrador (vê a Configuração) | `admin@teste.com` | informada na página de entrega |
+| Vendedor | `vendedor@teste.com` | informada na página de entrega |
+| Vendedor 2 (para conferir que um vendedor não vê as negociações do outro) | `vendedor2@teste.com` | informada na página de entrega |
+
+As senhas não ficam no repositório público. Para criar ou trocar contas: `npm run user:criar` e `npm run user:senha`.
 
 Só o administrador vê a Configuração; sem login, ninguém acessa nada além da proposta pública.
 
