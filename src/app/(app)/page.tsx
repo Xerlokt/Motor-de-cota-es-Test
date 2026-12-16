@@ -3,6 +3,7 @@ import { selectTabelaVigente } from "@/domain/services/tabela-vigente";
 import { container } from "@/infrastructure/container";
 import { dataParaBR, hojeEmSaoPaulo } from "@/presentation/formatacao";
 import { exigirAtorNaPagina } from "@/presentation/server/sessao";
+import { ETAPAS } from "@/domain/negociacao";
 import { Aviso } from "@/presentation/ui/aviso";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,8 @@ export const dynamic = "force-dynamic";
 export default async function Inicio({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const ator = await exigirAtorNaPagina();
   const sp = await searchParams;
-  const catalogo = await container().catalogoParaCotar.carregar();
+  const c = container();
+  const [catalogo, resumo] = await Promise.all([c.catalogoParaCotar.carregar(), c.painel.resumo(ator)]);
   const hoje = hojeEmSaoPaulo();
 
   const vigentes = catalogo.regionais.map((r) => {
@@ -24,11 +26,23 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<R
       <div className="cabeca">
         <div>
           <h1>Olá, {ator.nome.split(" ")[0]}</h1>
-          <p className="suave">Hoje é {dataParaBR(hoje)}. Estas são as tabelas de preço em vigor.</p>
+          <p className="suave">Hoje é {dataParaBR(hoje)}. {ator.papel === "admin" ? "Resumo de toda a operação." : "Resumo das suas negociações."}</p>
         </div>
         {ator.papel === "admin" ? <Link className="botao" href="/configuracao">Abrir a Configuração</Link> : null}
       </div>
       <Aviso erro={sp.erro} ok={sp.ok} />
+
+      <div className="grade">
+        <Link className="cartao resumo" href="/negociacoes"><div className="numero">{resumo.abertas}</div><div className="suave">negociações em aberto</div></Link>
+        <Link className="cartao resumo" href="/cotacoes"><div className="numero">{resumo.cotacoes_hoje}</div><div className="suave">cotações geradas hoje</div></Link>
+        <Link className="cartao resumo" href="/negociacoes"><div className="numero">{resumo.vendas_hoje}</div><div className="suave">vendas hoje · {resumo.vendas_mes} no mês</div></Link>
+      </div>
+      <div className="cartao">
+        <h2>Funil</h2>
+        <div className="acoes-linha">
+          {ETAPAS.map((e) => <span key={e.id} className="etiqueta">{e.nome}: <strong>{resumo.por_etapa[e.id]}</strong></span>)}
+        </div>
+      </div>
 
       <div className="grade">
         <div className="cartao"><div className="numero">{catalogo.regionais.length}</div><div className="suave">regionais</div></div>

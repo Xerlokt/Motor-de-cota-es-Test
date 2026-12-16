@@ -8,7 +8,10 @@ import { bpsParaPercentual, centavosParaReais, dataParaBR } from "@/presentation
 import { lerAjustes } from "@/presentation/formularios";
 import { comAviso } from "@/presentation/server/acoes";
 import { exigirAtorNaPagina } from "@/presentation/server/sessao";
+import { enderecoDoSite, urlDaProposta } from "@/presentation/server/url";
+import { linkWhatsApp } from "@/presentation/whatsapp";
 import { Aviso } from "@/presentation/ui/aviso";
+import { CopiarLink } from "@/presentation/ui/copiar-link";
 import { FormularioDoCotador } from "@/presentation/ui/formulario-do-cotador";
 import { gerarCotacao, moverEtapa } from "../actions";
 
@@ -36,6 +39,7 @@ export default async function Cotador({ params, searchParams }: { params: Promis
 
   const previa = await c.cotar.previa(ator, id, ajustes);
   const cotacoes = await c.cotar.cotacoesDaNegociacao(ator, id);
+  const site = await enderecoDoSite();
   const v = negociacao.veiculo;
   const etapa = ETAPAS.find((e) => e.id === negociacao.etapa)!;
 
@@ -129,10 +133,12 @@ export default async function Cotador({ params, searchParams }: { params: Promis
         <h2>Cotações geradas ({cotacoes.length})</h2>
         {cotacoes.length === 0 ? <p className="suave">Nenhuma ainda. Ajuste e clique em “Gerar cotação”: ela vira um retrato que não muda mais.</p> : (
           <div className="tabela-rolagem"><table>
-            <thead><tr><th>Nº</th><th>Gerada em</th><th>Resultado</th><th>Plano escolhido</th><th>Válida até</th></tr></thead>
+            <thead><tr><th>Nº</th><th>Gerada em</th><th>Resultado</th><th>Plano escolhido</th><th>Válida até</th><th>Proposta</th></tr></thead>
             <tbody>{cotacoes.map((q) => {
               const r = q.resultado;
               const escolhido = r.status === "ok" ? r.planos.find((p) => p.selecionado) : undefined;
+              const url = urlDaProposta(site, q.token);
+              const zap = linkWhatsApp(negociacao.cliente.celular, `Olá, ${negociacao.cliente.nome.split(" ")[0]}! Segue a sua proposta de proteção veicular nº ${q.numero}: ${url}`);
               return (
                 <tr key={q.id}>
                   <td>{q.numero}</td>
@@ -140,6 +146,11 @@ export default async function Cotador({ params, searchParams }: { params: Promis
                   <td>{r.status === "ok" ? <span className="etiqueta verde">com preço</span> : <span className="etiqueta ambar">fora da tabela</span>}</td>
                   <td>{escolhido ? `${escolhido.nome} · ${formatBRL(escolhido.mensalidade_final_centavos)}/mês` : "—"}</td>
                   <td>{dataParaBR(r.valida_ate)}</td>
+                  <td className="acoes"><div className="acoes-linha">
+                    <a className="botao sec mini" href={url} target="_blank" rel="noopener noreferrer">Abrir proposta</a>
+                    <CopiarLink url={url} />
+                    {zap ? <a className="botao sec mini" href={zap} target="_blank" rel="noopener noreferrer">Enviar por WhatsApp</a> : null}
+                  </div></td>
                 </tr>
               );
             })}</tbody>

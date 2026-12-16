@@ -14,6 +14,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <nav className="nav" aria-label="Principal">
             <NavLink href="/" exato>Início</NavLink>
             <NavLink href="/negociacoes">Negociações</NavLink>
+            <NavLink href="/cotacoes">Cotações</NavLink>
             {ator.papel === "admin" ? <NavLink href="/configuracao">Configuração</NavLink> : null}
           </nav>
           <div className="usuario">

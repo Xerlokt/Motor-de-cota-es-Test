@@ -10,6 +10,7 @@
     "db:migrate": "tsx scripts/db.ts migrate",
     "db:seed": "tsx scripts/db.ts seed",
     "user:criar": "tsx scripts/criar-usuario.ts",
+    "user:senha": "tsx scripts/redefinir-senha.ts",
     "db:verify": "tsx scripts/verificar-banco.ts"
   },
   "devDependencies": {

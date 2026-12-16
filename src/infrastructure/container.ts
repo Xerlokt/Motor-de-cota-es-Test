@@ -6,6 +6,8 @@ import { GerenciarUsuarios } from "@/application/use-cases/gerenciar-usuarios";
 import { ResolverAtor } from "@/application/use-cases/resolver-ator";
 import { CotarNegociacao } from "@/application/use-cases/cotar-negociacao";
 import { Negociacoes } from "@/application/use-cases/negociacoes";
+import { Painel } from "@/application/use-cases/painel";
+import { ObterProposta } from "@/application/use-cases/obter-proposta";
 import { systemClock } from "@/application/ports/clock";
 import { CachedCatalogRepository } from "./cache/cached-catalog-repository";
 import { SupabaseAuthAdmin, type ClienteAdminDoAuth } from "./supabase/supabase-auth-admin";
@@ -48,6 +50,8 @@ function montar() {
     cotacoes,
     negociacoes: new Negociacoes(negociacoes, systemClock),
     cotar: new CotarNegociacao(negociacoes, catalogoParaCotar, cotacoes, systemClock),
+    painel: new Painel(negociacoes, cotacoes, systemClock),
+    proposta: new ObterProposta(cotacoes, negociacoes, perfis, systemClock),
     fipe: new ParallelumFipeGateway(),
   };
 }

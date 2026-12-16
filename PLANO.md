@@ -24,7 +24,7 @@ Ao concluir cada fase:
 | 2 | Persistência (Supabase) | Concluída, revisada e no ar (migrations aplicadas e catálogo carregado no Supabase) |
 | 3 | Auth e Configuração (admin) | Concluída e revisada (260 testes + teste de fumaça no navegador: `scripts/smoke-ui.ts`; migrations 0003/0004 aplicadas; admin e vendedor de teste criados com `npm run user:criar`) |
 | 4 | Negociação e Cotador (UI) | Concluída e revisada (308 testes; migration 0005 aplicada; fluxo completo no navegador com FIPE real: `scripts/smoke-fase4.ts`) |
-| 5 | Proposta pública e Funil | Pendente |
+| 5 | Proposta pública e Funil | Concluída e revisada (332 testes; smoke no navegador `scripts/smoke-fase5.ts`, 23 verificações) |
 | 6 | Entrega | Pendente |
 
 ## Arquitetura (Clean Architecture)
@@ -198,11 +198,19 @@ Corrigido: o formulário do cotador recarregava a cada tecla (agora só select/r
 Decisões: o valor FIPE pode ser digitado à mão (fallback exigido pelo playbook); a base é escolhida no cotador (o perfil do vendedor não guarda base).
 Pendências menores: CHECKs de tamanho em marca/modelo/motivo na migration 0005, `fonte` do valor (fipe/manual), `VALIDATE CONSTRAINT` da FK depois, try/catch na prévia da página.
 
+## Resultado da Fase 5
+
+- Proposta pública `/p/[token]` (`ObterProposta`): sem login, só o primeiro nome do cliente, sem celular/e-mail/placa/ids, 404 para token inválido, `no-store`/`noindex`/`no-referrer`, validade R25 no dia de São Paulo, botão de WhatsApp do vendedor, 375px sem rolagem lateral.
+- Links no cotador e em Cotações (abrir, copiar, enviar ao cliente por WhatsApp); funil em colunas com "Mover" e motivo da perda; `/cotacoes` (histórico, vendedor só o dele); Início com o resumo do dia (`Painel`).
+- Revisão por agente: sem críticos. Corrigido: host do link validado (`presentation/endereco.ts`); testes de fuso/virada de mês e de visibilidade da cotação feita por admin.
+- Pendências menores: consultas com limite no banco (Painel lê todas as cotações); `vendas_hoje` usa `atualizada_em` (falta data de fechamento); DTO explícito do `resultado` na proposta; definir `NEXT_PUBLIC_APP_URL` na Vercel.
+- **Contas do smoke** (`smoke-vendedor@`, `smoke-vendedor2@`, `smoke-admin@teste.com`): senhas em `.smoke-credenciais.local` (fora do Git, só na máquina do Gian). Rodar: `npx next dev -p 3000` e `npx tsx scripts/smoke-fase5.ts` (lê o arquivo sozinho). Trocar senha de um login: `USER_PASSWORD=... npm run user:senha -- email`.
+
 ---
 
 ## RETOMADA: o que já existe e o que falta (atualizado em 15/12/2026)
 
-**Estado:** Fases 0 a 4 concluídas, revisadas e no GitHub (último commit `e769438`). 308 testes, typecheck e `next build` verdes. Prazo de entrega: **quinta 17/12/2026 às 19h** (sobram o dia 16 e a manhã/tarde do dia 17 para as Fases 5 e 6).
+**Estado (atualizado em 16/12): Fase 5 também concluída; falta a Fase 6.** Fases 0 a 4 concluídas, revisadas e no GitHub (último commit `e769438`). 308 testes, typecheck e `next build` verdes. Prazo de entrega: **quinta 17/12/2026 às 19h** (sobram o dia 16 e a manhã/tarde do dia 17 para as Fases 5 e 6).
 
 **Como retomar**
 1. `cd` para a pasta do projeto; `npm test` e `npm run typecheck` devem estar verdes.
