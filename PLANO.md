@@ -25,7 +25,7 @@ Ao concluir cada fase:
 | 3 | Auth e Configuração (admin) | Concluída e revisada (260 testes + teste de fumaça no navegador: `scripts/smoke-ui.ts`; migrations 0003/0004 aplicadas; admin e vendedor de teste criados com `npm run user:criar`) |
 | 4 | Negociação e Cotador (UI) | Concluída e revisada (308 testes; migration 0005 aplicada; fluxo completo no navegador com FIPE real: `scripts/smoke-fase4.ts`) |
 | 5 | Proposta pública e Funil | Concluída e revisada (332 testes; smoke no navegador `scripts/smoke-fase5.ts`, 23 verificações) |
-| 6 | Entrega | Em andamento: app no ar em https://motor-de-cota-es-test.vercel.app (smoke 23/23 e P01–P10 ok); README e manual prontos. Banco limpo em 16/12 (`npm run db:limpar-testes -- --sim`; refazer depois de qualquer smoke/print novo). Acessos do recrutador criados (admin@, vendedor@, vendedor2@teste.com; senhas em `.acessos-recrutador.local`, fora do Git). No FIM: `npm run db:limpar-testes -- --sim` e depois `npm run user:remover-smoke -- --sim`. Falta: Site URL no Supabase, repo público, entregar |
+| 6 | Entrega | Encerrada em 16/12 (banco limpo, contas smoke removidas, checklist verificado). Histórico: app no ar em https://motor-de-cota-es-test.vercel.app (smoke 23/23 e P01–P10 ok); README e manual prontos. Banco limpo em 16/12 (`npm run db:limpar-testes -- --sim`; refazer depois de qualquer smoke/print novo). Acessos do recrutador criados (admin@, vendedor@, vendedor2@teste.com; senhas em `.acessos-recrutador.local`, fora do Git). No FIM: `npm run db:limpar-testes -- --sim` e depois `npm run user:remover-smoke -- --sim`. Falta: Site URL no Supabase, repo público, entregar |
 
 ## Arquitetura (Clean Architecture)
 
